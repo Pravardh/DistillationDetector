@@ -1,0 +1,24 @@
+services:
+  openobserve:
+    image: public.ecr.aws/zinclabs/openobserve:latest
+    ports:
+      - "5080:5080"
+    environment:
+      ZO_ROOT_USER_EMAIL: ${OPENOBSERVE_USERNAME}
+      ZO_ROOT_USER_PASSWORD: ${OPENOBSERVE_PASSWORD}
+
+  laya-proxy:
+    build: ./proxy
+    ports:
+      - "8000:8000"
+    environment:
+      LLM_URL: http://host.docker.internal:11434/v1/chat/completions
+      OPENOBSERVE_URL: http://openobserve:5080/api/default/laya_ratings/_json
+      USERNAME: ${OPENOBSERVE_USERNAME}
+      PASSWORD: ${OPENOBSERVE_PASSWORD}
+    volumes:
+      - ./models/laya-distillation:/app/model:ro,Z
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - openobserve
