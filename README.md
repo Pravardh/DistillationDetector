@@ -2,7 +2,7 @@
 
 An OpenAI-compatible proxy that sits in front of a local LLM (like Ollama) and checks incoming prompts for model distillation attacks before forwarding them.
 
-It uses a fine-tuned version of [Laya](https://huggingface.co/convaiinnovations/laya) (`pravvv/laya-distillation`, 0.4B parameters) to classify prompts in real time, blocks high-confidence attacks (`>= 0.85`), and logs every request to OpenObserve.
+It uses a fine-tuned version of [Laya](https://huggingface.co/convaiinnovations/laya) to classify prompts in real time, blocks high-confidence attacks (`>= 0.85`), and logs every request to OpenObserve.
 ---
 
 ## How it works
