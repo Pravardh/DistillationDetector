@@ -3,7 +3,6 @@
 An OpenAI-compatible proxy that sits in front of a local LLM (like Ollama) and checks incoming prompts for model distillation attacks before forwarding them.
 
 It uses a fine-tuned version of [Laya](https://huggingface.co/convaiinnovations/laya) (`pravvv/laya-distillation`, 0.4B parameters) to classify prompts in real time, blocks high-confidence attacks (`>= 0.85`), and logs every request to OpenObserve.
-
 ---
 
 ## How it works
@@ -39,3 +38,46 @@ cd DistillationDetector
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+### 2. Download the fine-tuned model
+Pull the weights from Hugging Face into `./models/laya-distillation` (this is where `docker-compose.yml` and `evaluate.py` expect them):
+```bash
+hf download pravvv/laya-distillation --local-dir ./models/laya-distillation
+```
+Model link: [pravvv/laya-distillation](https://huggingface.co/pravvv/laya-distillation)
+
+### 3. Set up `.env`
+Copy the example file and add your OpenObserve credentials:
+```bash
+cp .env.example .env
+```
+Edit `.env`:
+```env
+OPENOBSERVE_USERNAME=admin@example.com
+OPENOBSERVE_PASSWORD=your_password_here
+```
+
+### 4. Start the stack
+```bash
+docker compose up --build
+```
+- **Proxy endpoint:** `http://localhost:8000/v1/chat/completions`
+- **OpenObserve dashboard:** `http://localhost:5080` (stream: `laya_ratings`)
+
+---
+
+## Reproducing the Evaluation
+
+To regenerate the train/test split and benchmark base Laya against the fine-tuned model on a CUDA GPU:
+```bash
+python3 data_manager.py
+python3 evaluate.py
+```
+
+### Results on 360 held-out prompts (`data/test.csv`)
+
+| Model | Accuracy | ECE | Multi-class Brier |
+| :--- | :---: | :---: | :---: |
+| Base Laya (`convaiinnovations/laya`) | 50.8% (183/360) | 0.1411 | 0.6137 |
+| Fine-Tuned Laya (`pravvv/laya-distillation`) | **99.4%** (358/360) | **0.0046** | **0.0085** |
